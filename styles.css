@@ -16,6 +16,12 @@ body {
 }
 
 :root {
+  /* Native <select> popups, scrollbars and form controls are painted by the
+     browser, not by the rules in this file. Without this the Windows/Linux
+     dropdown list comes up white while its options inherit the select's
+     near-white text - every unselected row is then invisible. */
+  color-scheme: dark;
+
   --bg: #0a0c1a;
   --bg-soft: #11142a;
   --card: rgba(22, 26, 50, 0.72);
@@ -171,6 +177,13 @@ body {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(124,92,255,0.25);
+}
+/* Belt and braces for the popup: some browsers honour these but not
+   color-scheme, and vice versa. */
+.filter-select option, .inline-select option,
+.filter-select optgroup, .inline-select optgroup {
+  background-color: var(--bg-soft);
+  color: var(--text);
 }
 .filter-meta {
   grid-column: 1 / -1;
