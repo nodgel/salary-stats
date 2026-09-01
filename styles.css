@@ -127,7 +127,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
   gap: 12px;
   padding: 12px;
   margin-bottom: 20px;
@@ -187,6 +187,12 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .verdict .say { font-size: 15px; color: var(--ink-2); max-width: 62ch; }
 .verdict .say strong { color: var(--ink); font-weight: 600; }
 .verdict .rail { flex: 1 1 260px; min-width: 220px; }
+.verdict .basis-note {
+  flex: 0 0 100%;
+  margin: -6px 0 0;
+  font: 500 11.5px var(--sans);
+  color: var(--ink-mute);
+}
 
 /* percentile rail — a meter, same-ramp track */
 .rail-track {

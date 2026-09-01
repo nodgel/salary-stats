@@ -52,8 +52,27 @@
 
   /* ─── State ────────────────────────────────────────────────────────── */
 
-  var state = { type: "Salary", year: null, month: null, amount: null,
+  var state = { type: "Salary", year: null, month: null, amount: null, basis: "gross",
                 views: { dist: "chart", market: "chart", decay: "chart" } };
+
+  /* Georgia withholds a flat 20% income tax at source, so take-home is 0.8x
+   * the taxable income rs.ge reports. Offers here are negotiated in ხელზე
+   * terms, so the whole page can be switched onto that basis.
+   *
+   * A constant factor leaves percentiles, Gini and growth rates untouched —
+   * only ₾ amounts move. The one thing needing real care is the input: an
+   * amount typed in net mode is take-home, so it must be grossed back up
+   * before it can be ranked against the data. That is what toGross() does.
+   *
+   * Deliberately excludes the 2% funded-pension contribution: it applies only
+   * to those enrolled, so folding it in would be wrong for everyone else. */
+  var NET_FACTOR = 0.8;
+  function K()        { return state.basis === "net" ? NET_FACTOR : 1; }
+  function toGross(a) { return a / K(); }
+  function pv(record, p)   { return S.percentileValue(record.b, D.ranges, p) * K(); }
+  function po(record, amt) { return S.percentileOf(record.b, D.ranges, toGross(amt)); }
+  function meanOf(record)  { return S.mean(record.b) * K(); }
+  function edge(v)         { return v * K(); }   // a bracket boundary, displayed
 
   /* Latest period that actually carries data, so the default never goes
    * stale as months are appended. */
@@ -97,12 +116,14 @@
       else if (k === "y") state.year = +v;
       else if (k === "m") state.month = v;
       else if (k === "a") { var n = +v; if (isFinite(n) && n > 0) state.amount = n; }
+      else if (k === "b" && (v === "net" || v === "gross")) state.basis = v;
     });
   }
   function writeHash() {
     var p = ["t=" + encodeURIComponent(state.type), "y=" + state.year,
              "m=" + encodeURIComponent(state.month)];
     if (state.amount) p.push("a=" + state.amount);
+    if (state.basis === "net") p.push("b=net");
     history.replaceState(null, "", "#" + p.join("&"));
   }
 
@@ -161,7 +182,7 @@
 
     var t = S.totals(r.b);
     if (!state.amount) {
-      var med = S.percentileValue(r.b, D.ranges, 50);
+      var med = pv(r, 50);
       fig.innerHTML = gel(med);
       say.innerHTML = "Median " + state.type.toLowerCase() + " income in <strong>" +
         state.month + " " + state.year + "</strong>, across " + compact(t.people) +
@@ -170,7 +191,7 @@
       return;
     }
 
-    var p = S.percentileOf(r.b, D.ranges, state.amount);
+    var p = po(r, state.amount);
     var above = Math.round(t.people * p / 100);
     fig.innerHTML = ordinal(p) + ' <span class="unit">percentile</span>';
     say.innerHTML = "<strong>" + gel(state.amount) + "</strong> a month sits above <strong>" +
@@ -207,21 +228,21 @@
       host.appendChild(n);
     }
 
-    var med = S.percentileValue(r.b, D.ranges, 50);
-    var mn  = S.mean(r.b);
-    var p90 = S.percentileValue(r.b, D.ranges, 90);
-    var pv = prev ? {
+    var med = pv(r, 50);
+    var mn  = meanOf(r);
+    var p90 = pv(r, 90);
+    var was = prev ? {
       people: S.totals(prev.b).people,
-      med: S.percentileValue(prev.b, D.ranges, 50),
-      mean: S.mean(prev.b),
-      p90: S.percentileValue(prev.b, D.ranges, 90),
+      med: pv(prev, 50),
+      mean: meanOf(prev),
+      p90: pv(prev, 90),
     } : null;
     var yoy = prev ? "vs " + SHORT[state.month] + " " + (state.year - 1) : "no prior year";
 
-    tile("Earners", compact(t.people), pv ? delta(t.people, pv.people) : null, yoy);
-    tile("Median", gel(med), pv ? delta(med, pv.med) : null, yoy);
-    tile("Mean", gel(mn), pv ? delta(mn, pv.mean) : null, yoy);
-    tile("90th pctl", gel(p90), pv ? delta(p90, pv.p90) : null, yoy);
+    tile("Earners", compact(t.people), was ? delta(t.people, was.people) : null, yoy);
+    tile("Median", gel(med), was ? delta(med, was.med) : null, yoy);
+    tile("Mean", gel(mn), was ? delta(mn, was.mean) : null, yoy);
+    tile("90th pctl", gel(p90), was ? delta(p90, was.p90) : null, yoy);
     tile("Top 10% take", pct(S.topShare(r.b, 10)), null, "of all income");
     tile("Gini", S.gini(r.b).toFixed(3), null, "0 = equal, 1 = one earner");
   }
@@ -234,8 +255,8 @@
     el("ladderPeriod").textContent = state.month + " " + state.year;
     if (!r) return;
 
-    var vals = LADDER.map(function (p) { return S.percentileValue(r.b, D.ranges, p); });
-    var hitP = state.amount ? S.percentileOf(r.b, D.ranges, state.amount) : null;
+    var vals = LADDER.map(function (p) { return pv(r, p); });
+    var hitP = state.amount ? po(r, state.amount) : null;
 
     /* Mark the rung the entered amount actually clears, so the eye lands on
      * the right row rather than the nearest label. */
@@ -249,7 +270,7 @@
       if (i === hitRow) tr.className = "hit";
       var d = null;
       if (prev) {
-        var before = S.percentileValue(prev.b, D.ranges, p);
+        var before = pv(prev, p);
         if (before) d = ((vals[i] - before) / before) * 100;
       }
       tr.innerHTML =
@@ -265,8 +286,8 @@
 
   function bracketLabel(i) {
     var r = D.ranges[i];
-    if (r.hi == null) return "₾" + compact(r.lo) + "+";
-    return "₾" + compact(r.lo) + "–" + compact(r.hi);
+    if (r.hi == null) return "₾" + compact(edge(r.lo)) + "+";
+    return "₾" + compact(edge(r.lo)) + "–" + compact(edge(r.hi));
   }
 
   /* A cumulative curve, not a histogram.
@@ -292,13 +313,13 @@
       cum += r.b[i][0];
       var rg = D.ranges[i];
       if (rg.hi == null) break;
-      pts.push({ x: rg.hi, y: (cum / total) * 100 });
+      pts.push({ x: edge(rg.hi), y: (cum / total) * 100 });
     }
     var tailShare = 100 - pts[pts.length - 1].y;
 
     var W = 640, H = 320, ml = 42, mr = 34, mt = 14, mb = 46;
     var iw = W - ml - mr, ih = H - mt - mb;
-    var X0 = 100, X1 = 100000;                      // log domain
+    var X0 = edge(100), X1 = edge(100000);          // log domain, in display basis
     var lg = function (v) { return Math.log10(Math.max(X0, Math.min(X1, v))); };
     var x = function (v) { return ml + ((lg(v) - lg(X0)) / (lg(X1) - lg(X0))) * iw; };
     var y = function (v) { return mt + ih - (v / 100) * ih; };
@@ -314,7 +335,14 @@
       tx.textContent = "p" + v;
       svg.appendChild(tx);
     });
-    [100, 300, 1000, 3000, 10000, 30000, 100000].forEach(function (v) {
+    var xTicks = [];
+    for (var ex = 1; ex <= 6; ex++) {
+      [1, 3].forEach(function (mant) {
+        var tv = mant * Math.pow(10, ex);
+        if (tv >= X0 && tv <= X1) xTicks.push(tv);
+      });
+    }
+    xTicks.forEach(function (v) {
       svg.appendChild(svgEl("line", { class: "gridline", x1: x(v), x2: x(v), y1: mt, y2: mt + ih }));
       var tx = svgEl("text", { class: "tick", x: x(v), y: mt + ih + 15, "text-anchor": "middle" });
       tx.textContent = "₾" + compact(v);
@@ -336,7 +364,7 @@
 
     // the entered amount, read off the curve
     if (state.amount) {
-      var p = S.percentileOf(r.b, D.ranges, state.amount);
+      var p = po(r, state.amount);
       var mx = x(state.amount), my = y(p);
       svg.appendChild(svgEl("line", { class: "marker-rule", x1: mx, x2: mx, y1: my, y2: mt + ih }));
       svg.appendChild(svgEl("line", { class: "marker-rule", x1: ml, x2: mx, y1: my, y2: my }));
@@ -366,7 +394,7 @@
       var loc = sp.matrixTransform(svg.getScreenCTM().inverse());
       var frac = Math.max(0, Math.min(1, (loc.x - ml) / iw));
       var amt = Math.pow(10, lg(X0) + frac * (lg(X1) - lg(X0)));
-      var pp = S.percentileOf(r.b, D.ranges, amt);
+      var pp = po(r, amt);
       cross.setAttribute("x1", x(amt)); cross.setAttribute("x2", x(amt)); cross.setAttribute("opacity", 1);
       dot.setAttribute("cx", x(amt)); dot.setAttribute("cy", y(pp)); dot.setAttribute("opacity", 1);
       tip.show('<div class="tip-h">' + gel(amt) + " a month</div>" +
@@ -380,7 +408,8 @@
     });
 
     el("distTail").textContent =
-      "Read up from an amount to get its rank. The curve stops at ₾100,000 because the top bracket is open-ended — " +
+      "Read up from an amount to get its rank. The curve stops at " + gel(X1) +
+      " because rs.ge's top bracket is open-ended — " +
       pct(tailShare, 2) + " of earners (" + compact(total * tailShare / 100) +
       " people) sit above it. Per-bracket counts are in the table view.";
 
@@ -389,7 +418,7 @@
       running += b[0];
       return "<tr><td>" + bracketLabel(i) + "</td><td>" + nf.format(b[0]) + "</td><td>" +
              pct(b[0] / total * 100, 2) + "</td><td>" + pct(running / total * 100, 2) + "</td><td>" +
-             (b[0] ? gel(b[1] / b[0]) : "—") + "</td></tr>";
+             (b[0] ? gel(edge(b[1] / b[0])) : "—") + "</td></tr>";
     }).join("");
     tbl.innerHTML = "<table><thead><tr><th>Bracket</th><th>Earners</th><th>Share</th>" +
       "<th>Cumulative</th><th>Mean</th></tr></thead><tbody>" + rows + "</tbody></table>";
@@ -411,7 +440,7 @@
       return {
         p: p, label: "p" + p + (p === 50 ? " (median)" : ""),
         color: cssVar(SLOT[i]),
-        vals: tl.map(function (pt) { return S.percentileValue(pt.rec.b, D.ranges, p); }),
+        vals: tl.map(function (pt) { return pv(pt.rec, p); }),
       };
     });
 
@@ -512,7 +541,7 @@
     var tl = timeline(state.type);
     if (tl.length < 2) return;
 
-    var vals = tl.map(function (pt) { return S.percentileOf(pt.rec.b, D.ranges, state.amount); });
+    var vals = tl.map(function (pt) { return po(pt.rec, state.amount); });
     var first = vals[0], last = vals[vals.length - 1];
     el("decayNote").textContent = gel(state.amount) + " · " + ordinal(first) + " in " +
       SHORT[tl[0].m] + " " + tl[0].y + " → " + ordinal(last) + " today";
@@ -567,7 +596,7 @@
       dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(vals[i])); dot.setAttribute("opacity", 1);
       tip.show('<div class="tip-h">' + SHORT[tl[i].m] + " " + tl[i].y + "</div>" +
         '<div class="tip-r"><i style="background:' + color + '"></i><span>rank</span><b>' + ordinal(vals[i]) + "</b></div>" +
-        '<div class="tip-r"><span>median then</span><b>' + gel(S.percentileValue(tl[i].rec.b, D.ranges, 50)) + "</b></div>",
+        '<div class="tip-r"><span>median then</span><b>' + gel(pv(tl[i].rec, 50)) + "</b></div>",
         e.clientX, e.clientY);
     });
     hit.addEventListener("mouseleave", function () {
@@ -579,7 +608,7 @@
     tbl.innerHTML = "<table><thead><tr><th>Month</th><th>Rank</th><th>Median</th></tr></thead><tbody>" +
       tl.map(function (pt, i) {
         return "<tr><td>" + SHORT[pt.m] + " " + pt.y + "</td><td>" + ordinal(vals[i]) +
-               "</td><td>" + gel(S.percentileValue(pt.rec.b, D.ranges, 50)) + "</td></tr>";
+               "</td><td>" + gel(pv(pt.rec, 50)) + "</td></tr>";
       }).reverse().join("") + "</tbody></table>";
   }
 
@@ -616,6 +645,10 @@
 
   function render() {
     refreshFilters();
+    el("fBasis").value = state.basis;
+    el("basisNote").textContent = state.basis === "net"
+      ? "Take-home basis — gross × 0.8, before any pension contribution."
+      : "Gross basis — taxable income, before the 20% tax withheld at source.";
     var r = rec(state.year, state.month, state.type);
     var prev = rec(state.year - 1, state.month, state.type);
     renderVerdict(r);
@@ -639,6 +672,7 @@
   el("fType").addEventListener("change", function (e) { state.type = e.target.value; render(); });
   el("fYear").addEventListener("change", function (e) { state.year = +e.target.value; render(); });
   el("fMonth").addEventListener("change", function (e) { state.month = e.target.value; render(); });
+  el("fBasis").addEventListener("change", function (e) { state.basis = e.target.value; render(); });
 
   var amountTimer = null;
   el("fAmount").addEventListener("input", function (e) {

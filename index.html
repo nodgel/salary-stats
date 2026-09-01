@@ -34,6 +34,13 @@
       <select id="fMonth"></select>
     </div>
     <div class="ctl">
+      <label for="fBasis">Basis</label>
+      <select id="fBasis">
+        <option value="gross">Gross (pre-tax)</option>
+        <option value="net">Net (take-home)</option>
+      </select>
+    </div>
+    <div class="ctl">
       <label for="fAmount">Benchmark a monthly amount</label>
       <div class="amount-wrap">
         <span class="cur">₾</span>
@@ -48,6 +55,7 @@
     <section class="verdict" aria-live="polite">
       <div class="figure" id="verdictFigure">—</div>
       <p class="say" id="verdictSay">Enter a monthly amount above to place it against the market.</p>
+      <p class="basis-note" id="basisNote"></p>
       <div class="rail" id="verdictRail" hidden>
         <div class="rail-track">
           <div class="rail-fill" id="railFill"></div>
@@ -138,6 +146,7 @@
     <section class="method">
       <h2>How to read this</h2>
       <p><strong>Source.</strong> Revenue Service of Georgia (rs.ge) tax statistics: for each month and income type, the count of individuals and their total taxable income, grouped into 31 income brackets. It is administrative tax data covering declared income — not a survey, and not a measure of full-time equivalent pay.</p>
+      <p><strong>These are gross figures.</strong> rs.ge reports <em>taxable</em> income — the base the 20% income tax is computed on, not what lands in a bank account. Take-home is roughly 80% of every number here, less the 2% funded-pension contribution for anyone enrolled: a ₾3,000 rung is about ₾2,400 in hand. Georgian offers are usually negotiated in <em>ხელზე</em> terms, so convert before quoting one of these figures to a candidate. As a cross-check, rs.ge works out ~18% above Geostat’s average nominal earnings for the same quarter, which is the expected gap between “every salary payment declared” and “employees surveyed at enterprises” — not the 25% gap a net-of-tax series would show.</p>
       <p><strong>Percentiles.</strong> Interpolated linearly within a bracket, which assumes people are spread evenly inside it. That is close to true in the ₾100-wide low brackets and rougher in the ₾1,200-and-wider upper ones. The top bracket (≥ ₾100,000) is open-ended, so anything landing there is approximated by the bracket’s own mean.</p>
       <p><strong>Seasonality.</strong> Bonuses land in specific months — March, July and December run high — so a single month is a slice, not a run rate. Compare a month against the same month a year earlier, which is what “vs last year” does.</p>
       <p><strong>Gini</strong> is computed over the bracketed Lorenz curve. Bracketing hides spread <em>inside</em> each bracket, so the figure is a floor on true inequality rather than a point estimate.</p>

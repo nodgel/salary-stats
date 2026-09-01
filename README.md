@@ -19,6 +19,25 @@ double-clicking `index.html` as readily as it serves from GitHub Pages.
 State lives in the URL hash (`#t=Salary&y=2026&m=July&a=3500`), so a particular
 view can be bookmarked or pasted to someone.
 
+## Gross or net
+
+rs.ge reports **taxable income** — the base Georgia's flat 20% income tax is
+computed on, not what reaches a bank account. Everything is therefore gross by
+default. The **Basis** control switches the whole page onto take-home (× 0.8),
+since offers here are negotiated in *ხელზე* terms; an amount typed in that mode
+is grossed back up before it is ranked, so ₾2,800 net and ₾3,500 gross land on
+the same percentile. Percentiles, Gini and year-on-year growth are unaffected by
+a constant factor, so they read identically in both modes.
+
+Net mode deliberately excludes the 2% funded-pension contribution — it applies
+only to those enrolled, so folding it in would be wrong for everyone else.
+
+Sanity check on the gross reading: rs.ge works out ~18% above Geostat's average
+monthly nominal earnings for the same quarter (₾2,794 vs ₾2,363.8 in Q1 2026),
+which is the expected gap between "every declared salary payment" and "employees
+surveyed at enterprises". A net-of-tax series would sit *below* Geostat, not
+above.
+
 ## Reading the numbers
 
 Brackets are right-open `[lo, hi)`. Percentiles interpolate linearly within a
