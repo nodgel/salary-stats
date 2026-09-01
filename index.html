@@ -1,307 +1,154 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0b0d1a" />
-<title>Average Income in Georgia — interactive statistics 2016–2026</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Georgian Pay Benchmark — rs.ge income statistics, 2016–2026</title>
+<meta name="description" content="Benchmark a salary against the Georgian market: percentile ladder, distribution and wage growth, from Revenue Service of Georgia tax data." />
 <link rel="stylesheet" href="styles.css" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>₾</text></svg>" />
 </head>
 <body>
-  <div class="bg-fx" aria-hidden="true">
-    <div class="bg-blob blob-a"></div>
-    <div class="bg-blob blob-b"></div>
-    <div class="bg-blob blob-c"></div>
-    <div class="bg-grid"></div>
-  </div>
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">📊</span>
-      <div>
-        <h1>Average Income in Georgia</h1>
-        <p class="tagline">interactive income statistics · 2016–2026</p>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <button class="chip" id="pdfBtn" aria-label="Download as PDF report">
-        <span class="chip-icon" aria-hidden="true">📄</span><span>Save PDF</span>
-      </button>
-      <button class="chip" id="aboutBtn" aria-label="About this data">
-        <span class="chip-icon" aria-hidden="true">ⓘ</span><span>About</span>
-      </button>
-    </div>
+<div class="wrap">
+
+  <header class="masthead">
+    <h1>Georgian Pay Benchmark</h1>
+    <span class="sub">Revenue Service of Georgia · 2016–<span id="latestYear">2026</span></span>
+    <span class="spacer"></span>
+    <button class="ghost" id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
   </header>
 
-  <section class="filters" aria-label="Filters">
-    <label class="filter">
-      <span class="filter-label">Year</span>
-      <select id="filterYear" class="filter-select"></select>
-    </label>
-    <label class="filter">
-      <span class="filter-label">Month</span>
-      <select id="filterMonth" class="filter-select"></select>
-    </label>
-    <label class="filter">
-      <span class="filter-label">Type</span>
-      <select id="filterType" class="filter-select"></select>
-    </label>
-    <div class="filter-meta" id="filterMeta">—</div>
+  <!-- One filter row, above everything it scopes. -->
+  <section class="controls" aria-label="Filters">
+    <div class="ctl">
+      <label for="fType">Income type</label>
+      <select id="fType"></select>
+    </div>
+    <div class="ctl">
+      <label for="fYear">Year</label>
+      <select id="fYear"></select>
+    </div>
+    <div class="ctl">
+      <label for="fMonth">Month</label>
+      <select id="fMonth"></select>
+    </div>
+    <div class="ctl">
+      <label for="fAmount">Benchmark a monthly amount</label>
+      <div class="amount-wrap">
+        <span class="cur">₾</span>
+        <input id="fAmount" type="text" inputmode="numeric" autocomplete="off"
+               placeholder="e.g. 3 500" aria-describedby="verdictSay" />
+      </div>
+    </div>
   </section>
 
-  <main class="content">
+  <main>
 
-    <!-- Print-only cover & TOC (hidden on screen, shown when printing/saving as PDF) -->
-    <section class="print-cover" aria-hidden="true">
-      <div class="pc-brand">📊 Average Income in Georgia</div>
-      <div class="pc-title">Income Statistics Report</div>
-      <div class="pc-slice" id="printSlice">—</div>
-      <div class="pc-meta">
-        <div><span class="pc-key">Generated</span><span id="printDate">—</span></div>
-        <div><span class="pc-key">Source</span>Revenue Service of Georgia (rs.ge)</div>
-        <div><span class="pc-key">Population</span><span id="printPop">—</span></div>
-        <div><span class="pc-key">Total income</span><span id="printTotal">—</span></div>
+    <section class="verdict" aria-live="polite">
+      <div class="figure" id="verdictFigure">—</div>
+      <p class="say" id="verdictSay">Enter a monthly amount above to place it against the market.</p>
+      <div class="rail" id="verdictRail" hidden>
+        <div class="rail-track">
+          <div class="rail-fill" id="railFill"></div>
+          <div class="rail-pin" id="railPin"></div>
+        </div>
+        <div class="rail-scale"><span>p0</span><span>p25</span><span>p50</span><span>p75</span><span>p100</span></div>
       </div>
-      <nav class="print-toc" aria-label="Table of contents">
-        <h3>Contents</h3>
-        <ol>
-          <li><a href="#sec-kpi">Headline metrics</a></li>
-          <li><a href="#sec-insights">Insights</a></li>
-          <li><a href="#sec-hist">Income distribution</a></li>
-          <li><a href="#sec-lorenz">Inequality (Lorenz curve)</a></li>
-          <li><a href="#sec-trend">Across the years</a></li>
-          <li><a href="#sec-compare">Compare income types</a></li>
-          <li><a href="#sec-breakdown">Income type breakdown</a></li>
-          <li><a href="#sec-topbot">Top &amp; bottom shares</a></li>
-        </ol>
-        <p class="pc-tip">Tip: links above are clickable in the PDF.</p>
-      </nav>
     </section>
 
-    <!-- Hero stats -->
-    <section class="cards" id="sec-kpi" aria-label="Headline metrics">
-      <article class="card stat" data-tone="people">
-        <div class="stat-icon">👥</div>
-        <div class="stat-label">People</div>
-        <div class="stat-value" id="kpiPeople">—</div>
-        <div class="stat-sub" id="kpiPeopleSub"></div>
-      </article>
-      <article class="card stat" data-tone="median">
-        <div class="stat-icon">⚖️</div>
-        <div class="stat-label">Median income</div>
-        <div class="stat-value" id="kpiMedian">—</div>
-        <div class="stat-sub" id="kpiMedianSub">per person</div>
-      </article>
-      <article class="card stat" data-tone="mean">
-        <div class="stat-icon">📈</div>
-        <div class="stat-label">Mean income</div>
-        <div class="stat-value" id="kpiMean">—</div>
-        <div class="stat-sub" id="kpiMeanSub">per person</div>
-      </article>
-      <article class="card stat" data-tone="gini">
-        <div class="stat-icon">🎯</div>
-        <div class="stat-label">Gini coefficient</div>
-        <div class="stat-value" id="kpiGini">—</div>
-        <div class="stat-sub" id="kpiGiniSub">income inequality</div>
-      </article>
-    </section>
+    <section class="kpis" id="kpis" aria-label="Headline figures"></section>
 
-    <!-- Where do you stand? -->
-    <section class="card whereistand" aria-label="Where do you stand">
+    <div class="grid">
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Percentile ladder</h2>
+          <span class="spacer"></span>
+          <span class="note" id="ladderPeriod"></span>
+        </div>
+        <div class="card-body tbl-scroll">
+          <table id="ladder">
+            <thead>
+              <tr>
+                <th scope="col">Percentile</th>
+                <th scope="col">₾ / month</th>
+                <th scope="col">vs last year</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="card-foot">What it costs to sit at each rung of the market. “vs last year” compares the same month a year earlier.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Cumulative distribution</h2>
+          <span class="spacer"></span>
+          <div class="seg" role="group" aria-label="Distribution view">
+            <button type="button" data-view="chart" data-target="dist" aria-pressed="true">Chart</button>
+            <button type="button" data-view="table" data-target="dist" aria-pressed="false">Table</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart" id="distChart"></div>
+          <div class="tbl-scroll" id="distTable" hidden></div>
+        </div>
+        <p class="card-foot" id="distTail"></p>
+      </section>
+
+    </div>
+
+    <section class="card" style="margin-top:16px">
       <div class="card-head">
-        <h2>🪞 Where do you stand?</h2>
-        <p class="card-sub">Type a monthly income to see your percentile in the selected slice.</p>
-      </div>
-      <div class="stand-row">
-        <div class="stand-input">
-          <span class="currency">₾</span>
-          <input id="standInput" type="number" inputmode="decimal" min="0" step="50" placeholder="e.g. 2500" />
-        </div>
-        <div class="stand-result" id="standResult">
-          <span class="stand-pct">—</span>
-          <span class="stand-msg">enter an amount</span>
+        <h2>What the market pays over time</h2>
+        <span class="note">monthly, same income type</span>
+        <span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Market view">
+          <button type="button" data-view="chart" data-target="market" aria-pressed="true">Chart</button>
+          <button type="button" data-view="table" data-target="market" aria-pressed="false">Table</button>
         </div>
       </div>
-      <div class="stand-bar"><div class="stand-bar-fill" id="standBarFill"></div><div class="stand-bar-marker" id="standBarMarker"></div></div>
-      <div class="stand-scale">
-        <span>0</span><span>p25</span><span>median</span><span>p75</span><span>p90</span><span>top</span>
+      <div class="legend" id="marketLegend"></div>
+      <div class="card-body">
+        <div class="chart" id="marketChart"></div>
+        <div class="tbl-scroll" id="marketTable" hidden></div>
       </div>
+      <p class="card-foot" id="marketFoot"></p>
     </section>
 
-    <!-- Distribution histogram -->
-    <section class="card chartcard" id="sec-hist" aria-label="Distribution" data-view="chart">
+    <section class="card" id="decayCard" style="margin-top:16px" hidden>
       <div class="card-head">
-        <h2>📐 Income distribution</h2>
-        <div class="view-toggle" data-target="hist" role="tablist" aria-label="View as">
-          <button class="vt-btn active" data-view="chart" type="button">Chart</button>
-          <button class="vt-btn" data-view="table" type="button">Table</button>
+        <h2>Where your amount would have ranked</h2>
+        <span class="note" id="decayNote"></span>
+        <span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Ranking view">
+          <button type="button" data-view="chart" data-target="decay" aria-pressed="true">Chart</button>
+          <button type="button" data-view="table" data-target="decay" aria-pressed="false">Table</button>
         </div>
-        <p class="card-sub">Number of people in each income bracket. Tap a bar for details.</p>
       </div>
-      <div class="chart-view">
-        <div class="chart-wrap">
-          <svg id="histChart" class="chart" aria-label="Histogram"></svg>
-        </div>
-        <div class="chart-legend">
-          <span class="legend-pill"><span class="dot" style="background:var(--accent)"></span>Population</span>
-          <span class="legend-pill"><span class="dot" style="background:var(--accent-2)"></span>Selected bracket</span>
-        </div>
-        <div id="bracketDetail" class="bracket-detail" hidden></div>
+      <div class="card-body">
+        <div class="chart" id="decayChart"></div>
+        <div class="tbl-scroll" id="decayTable" hidden></div>
       </div>
-      <div class="table-view" id="histTable"></div>
+      <p class="card-foot">A fixed amount slides down the ranking as the market moves. The slope is how fast a frozen salary loses ground.</p>
     </section>
 
-    <!-- Lorenz curve -->
-    <section class="card chartcard" id="sec-lorenz" aria-label="Lorenz curve" data-view="chart">
-      <div class="card-head">
-        <h2>📉 Inequality (Lorenz curve)</h2>
-        <div class="view-toggle" data-target="lorenz" role="tablist" aria-label="View as">
-          <button class="vt-btn active" data-view="chart" type="button">Chart</button>
-          <button class="vt-btn" data-view="table" type="button">Table</button>
-        </div>
-        <p class="card-sub">How far the income share strays from a perfectly equal line. The bigger the gap, the higher the Gini.</p>
-      </div>
-      <div class="chart-view">
-        <div class="chart-wrap square">
-          <svg id="lorenzChart" class="chart" viewBox="0 0 400 400" aria-label="Lorenz curve"></svg>
-        </div>
-        <div class="lorenz-stats" id="lorenzStats"></div>
-      </div>
-      <div class="table-view" id="lorenzTable"></div>
-    </section>
-
-    <!-- Year trend -->
-    <section class="card chartcard" id="sec-trend" aria-label="Year trend" data-view="chart">
-      <div class="card-head">
-        <h2>📅 Across the years</h2>
-        <div class="view-toggle" data-target="trend" role="tablist" aria-label="View as">
-          <button class="vt-btn active" data-view="chart" type="button">Chart</button>
-          <button class="vt-btn" data-view="table" type="button">Table</button>
-        </div>
-        <p class="card-sub">
-          <select id="trendMetric" class="inline-select">
-            <option value="median">Median</option>
-            <option value="mean">Mean</option>
-            <option value="gini">Gini</option>
-            <option value="people">People</option>
-            <option value="p90">90th percentile</option>
-          </select>
-          across <span id="trendSlice" class="slice-badge">—</span>
-        </p>
-      </div>
-      <div class="chart-view">
-        <div class="chart-wrap">
-          <svg id="trendChart" class="chart" aria-label="Year trend"></svg>
-        </div>
-      </div>
-      <div class="table-view" id="trendTable"></div>
-    </section>
-
-    <!-- Compare income types YoY -->
-    <section class="card chartcard" id="sec-compare" aria-label="Compare income types year by year" data-view="chart">
-      <div class="card-head">
-        <h2>🔬 Compare income types</h2>
-        <div class="view-toggle" data-target="compare" role="tablist" aria-label="View as">
-          <button class="vt-btn active" data-view="chart" type="button">Chart</button>
-          <button class="vt-btn" data-view="table" type="button">Table</button>
-        </div>
-        <p class="card-sub">
-          <select id="compareMetric" class="inline-select">
-            <option value="median">Median</option>
-            <option value="mean">Mean</option>
-            <option value="gini">Gini</option>
-            <option value="people">People</option>
-            <option value="p90">90th percentile</option>
-            <option value="totalIncome">Total income</option>
-          </select>
-          year-by-year for <span id="compareMonth" class="slice-badge">—</span> · tap a pill to toggle a series
-        </p>
-      </div>
-      <div class="type-pills" id="typePills"></div>
-      <div class="chart-view">
-        <div class="chart-wrap">
-          <svg id="compareChart" class="chart" aria-label="Type comparison"></svg>
-        </div>
-        <div class="compare-empty" id="compareEmpty" hidden>Pick at least one income type above to draw the chart.</div>
-      </div>
-      <div class="table-view" id="compareTable"></div>
-    </section>
-
-    <!-- Type breakdown -->
-    <section class="card chartcard" id="sec-breakdown" aria-label="Income type comparison" data-view="chart">
-      <div class="card-head">
-        <h2>🔀 Income types</h2>
-        <div class="view-toggle" data-target="breakdown" role="tablist" aria-label="View as">
-          <button class="vt-btn active" data-view="chart" type="button">Chart</button>
-          <button class="vt-btn" data-view="table" type="button">Table</button>
-        </div>
-        <p class="card-sub">How many people receive each type of income for the selected year &amp; month.</p>
-      </div>
-      <div class="chart-view">
-        <div id="typeBreakdown" class="type-breakdown"></div>
-      </div>
-      <div class="table-view" id="breakdownTable"></div>
-    </section>
-
-    <!-- Insights -->
-    <section class="card" id="sec-insights" aria-label="Insights">
-      <div class="card-head">
-        <h2>💡 Insights</h2>
-      </div>
-      <ul id="insights" class="insights"></ul>
-    </section>
-
-    <!-- Top & bottom -->
-    <section class="cards two" id="sec-topbot">
-      <article class="card mini" data-tone="top">
-        <div class="mini-label">Top 10% earn</div>
-        <div class="mini-value" id="kpiTop10">—</div>
-        <div class="mini-sub">of all income</div>
-      </article>
-      <article class="card mini" data-tone="bottom">
-        <div class="mini-label">Bottom 50% earn</div>
-        <div class="mini-value" id="kpiBottom50">—</div>
-        <div class="mini-sub">of all income</div>
-      </article>
+    <section class="method">
+      <h2>How to read this</h2>
+      <p><strong>Source.</strong> Revenue Service of Georgia (rs.ge) tax statistics: for each month and income type, the count of individuals and their total taxable income, grouped into 31 income brackets. It is administrative tax data covering declared income — not a survey, and not a measure of full-time equivalent pay.</p>
+      <p><strong>Percentiles.</strong> Interpolated linearly within a bracket, which assumes people are spread evenly inside it. That is close to true in the ₾100-wide low brackets and rougher in the ₾1,200-and-wider upper ones. The top bracket (≥ ₾100,000) is open-ended, so anything landing there is approximated by the bracket’s own mean.</p>
+      <p><strong>Seasonality.</strong> Bonuses land in specific months — March, July and December run high — so a single month is a slice, not a run rate. Compare a month against the same month a year earlier, which is what “vs last year” does.</p>
+      <p><strong>Gini</strong> is computed over the bracketed Lorenz curve. Bracketing hides spread <em>inside</em> each bracket, so the figure is a floor on true inequality rather than a point estimate.</p>
+      <p><strong>Coverage.</strong> rs.ge publishes roughly a month in arrears, so the current year always stops short. Months it has not published yet are excluded rather than shown as near-empty.</p>
     </section>
 
   </main>
+</div>
 
-  <footer class="foot">
-    <p>Source: Revenue Service of Georgia (rs.ge). Brackets are right-open: <em>[lo, hi)</em>.<br>
-    Median and percentiles use linear interpolation within brackets. The top bracket (>₾100,000) is approximated using the bracket's mean.</p>
-  </footer>
-
-  <div class="modal" id="aboutModal" hidden>
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>About this dashboard</h3>
-        <button class="ghost-btn" id="closeAbout">Close</button>
-      </div>
-      <div class="modal-body">
-        <p>This is an interactive view of monthly and annual income statistics published by Georgia's Revenue Service (rs.ge). Use the filters to slice by year, month and income type, then explore distribution, inequality and trends.</p>
-        <h4>Glossary</h4>
-        <ul>
-          <li><strong>Median</strong> — the income that splits the population in half. Half earn less, half earn more.</li>
-          <li><strong>Mean</strong> — total taxable income divided by people. Pulled up by very high earners.</li>
-          <li><strong>Gini coefficient</strong> — 0 means everyone earns the same, 1 means one person has everything. Most countries land between 0.25 and 0.55.</li>
-          <li><strong>Lorenz curve</strong> — plots cumulative income share vs cumulative population share. The diagonal is perfect equality.</li>
-          <li><strong>Percentile</strong> — pX means X% of people earn less than this amount.</li>
-        </ul>
-        <h4>Caveats</h4>
-        <ul>
-          <li>The data is bracketed, so all percentile calculations linearly interpolate within a bracket.</li>
-          <li>The open-ended top bracket (&gt;₾100,000) is anchored by its average — actual top-percentile values may be higher.</li>
-          <li>Income marked "All" sums every reported income type. "Salary" is wages only.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+<script src="data.js"></script>
+<script src="stats.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

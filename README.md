@@ -1,12 +1,50 @@
-# Average Income in Georgia
+# Georgian Pay Benchmark
 
-Interactive dashboard over the Revenue Service of Georgia's published income
-statistics (rs.ge), 2016 to present. Static site — `index.html` + `app.js` +
-`styles.css` + a generated `data.js`. No build step, no server.
+Place a monthly salary against the Georgian market: what percentile it clears,
+what each rung of the market costs, how fast those rungs are moving, and how far
+a fixed amount has slid down the ranking since 2016. Built on the Revenue Service
+of Georgia's published income statistics (rs.ge).
 
-Brackets are right-open `[lo, hi)`. Median and percentiles interpolate linearly
-within a bracket; the open-ended top bracket (>₾100,000) is approximated by its
-mean.
+Static site, no build step, no network calls, no dependencies — it opens by
+double-clicking `index.html` as readily as it serves from GitHub Pages.
+
+| File | What it is |
+|---|---|
+| `index.html` | structure |
+| `styles.css` | design system (light default, dark via OS setting or the toggle) |
+| `stats.js` | the statistics — pure, no DOM, unit-tested |
+| `app.js` | layout, SVG charts, event wiring |
+| `data.js` | **generated** — do not hand-edit |
+
+State lives in the URL hash (`#t=Salary&y=2026&m=July&a=3500`), so a particular
+view can be bookmarked or pasted to someone.
+
+## Reading the numbers
+
+Brackets are right-open `[lo, hi)`. Percentiles interpolate linearly within a
+bracket, which assumes people are spread evenly inside it — close to true in the
+₾100-wide low brackets, rougher in the ₾1,200-and-wider upper ones. The top
+bracket (≥ ₾100,000) is open-ended and is approximated by its own mean.
+
+Bonuses land in specific months, so March, July and December run high. A single
+month is a slice, not a run rate; compare like-for-like against the same month a
+year earlier.
+
+The distribution panel plots the **cumulative** share rather than a histogram on
+purpose. Bracket widths vary by more than an order of magnitude, so a bar per
+bracket draws the bin widths rather than the distribution — the ₾1,200–2,400
+bracket towers over its ₾100-wide neighbours for no reason but its width. The
+cumulative curve is read at bracket edges, where the value is exact.
+
+## Tests
+
+```sh
+node tools/stats.test.mjs
+```
+
+Checks the percentile/mean/Gini implementation against independently computed
+values, verifies `percentileOf(percentileValue(p)) == p`, and asserts
+monotonicity across every record in `data.js`.
 
 ## Adding a new period
 
