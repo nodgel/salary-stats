@@ -209,22 +209,22 @@
   const colorFor = (t) => TYPE_COLORS[t] || "#9ca3af";
 
   /* ─── State ────────────────────────────────────────────── */
+  // Land on the most recent month that actually has data, rather than a
+  // hardcoded one - otherwise the default goes stale every time a month
+  // is added.
   function pickDefault() {
-    const candidates = [
-      { y: 2026, m: "March", t: "Salary" },
-      { y: 2026, m: "February", t: "Salary" },
-      { y: 2025, m: "December", t: "Salary" },
-      { y: 2025, m: "March", t: "Salary" },
-      { y: D.years[D.years.length - 1], m: "All", t: "All" },
-    ];
-    for (const c of candidates) {
-      const r = recordIndex.get(`${c.y}|${c.m}|${c.t}`);
-      if (r) {
-        let n = 0;
-        for (const [count] of r.b) n += count;
-        if (n > 1000) return c;
+    const monthRank = (m) => D.months.indexOf(m);
+    let best = null;
+    for (const r of D.records) {
+      if (r.t !== "Salary" || r.m === "All") continue;
+      let n = 0;
+      for (const [count] of r.b) n += count;
+      if (n <= 1000) continue;
+      if (!best || r.y > best.y || (r.y === best.y && monthRank(r.m) > monthRank(best.m))) {
+        best = { y: r.y, m: r.m, t: "Salary" };
       }
     }
+    if (best) return best;
     const last = D.records[D.records.length - 1];
     return { y: last.y, m: last.m, t: last.t };
   }
