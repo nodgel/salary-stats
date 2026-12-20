@@ -15,6 +15,7 @@ double-clicking `index.html` as readily as it serves from GitHub Pages.
 | `stats.js` | the statistics — pure, no DOM, unit-tested |
 | `app.js` | layout, SVG charts, event wiring |
 | `data.js` | **generated** — do not hand-edit |
+| `data/rs_ge_income_statistics.xlsx` | the same data as a spreadsheet — regenerate with `python3 tools/export_xlsx.py` after a data update |
 
 State lives in the URL hash (`#t=Salary&y=2026&m=July&a=3500`), so a particular
 view can be bookmarked or pasted to someone.
